@@ -8,14 +8,43 @@ from sklearn.preprocessing import normalize
 from scipy.sparse import hstack
 from nltk.stem.porter import PorterStemmer
 
-# Load TMDB API key
-TMDB_API_KEY = "b783d96acb639eaf1e1d8ef2aad208af" 
-
-# Streamlit page config
+# --------------------------
+# 🎬 Streamlit Configuration
+# --------------------------
 st.set_page_config(page_title="Movie Recommender", layout="wide")
 
-st.title("🎬 Movie Recommendation System")
+# Custom CSS for styling
+st.markdown("""
+    <style>
+    body {
+        background-color: #0e1117;
+        color: white;
+    }
+    .title {
+        text-align: center;
+        font-size: 2.5em;
+        color: #1DB954;
+        font-weight: bold;
+    }
+    .stButton>button {
+        background-color: #1DB954;
+        color: white;
+        font-weight: bold;
+        border-radius: 8px;
+        padding: 0.5em 1.2em;
+    }
+    .stButton>button:hover {
+        background-color: #17a34a;
+        color: white;
+    }
+    </style>
+""", unsafe_allow_html=True)
 
+st.markdown('<div class="title">🎬 Movie Recommendation System</div>', unsafe_allow_html=True)
+
+# --------------------------
+# 📦 Load and Preprocess Data
+# --------------------------
 @st.cache_data
 def load_data():
     movies = pd.read_csv("tmdb_5000_movies.csv")
@@ -64,7 +93,9 @@ def load_data():
 
 movies = load_data()
 
-# Vectorization
+# --------------------------
+# 🧠 Feature Engineering
+# --------------------------
 cv = CountVectorizer(max_features=5000, stop_words='english')
 tfidf = TfidfVectorizer(max_features=5000, stop_words='english')
 
@@ -73,8 +104,13 @@ vector2 = normalize(tfidf.fit_transform(movies['tag2']))
 vectors = hstack([vector1, vector2])
 similarity = cosine_similarity(vectors)
 
+# --------------------------
+# 🖼️ Fetch Movie Poster
+# --------------------------
+TMDB_API_KEY = "b783d96acb639eaf1e1d8ef2aad208af"
+
 def fetch_poster(title):
-    """Get movie poster from TMDB API"""
+    """Fetch movie poster from TMDB API"""
     try:
         query = title.replace(" ", "%20")
         url = f"https://api.themoviedb.org/3/search/movie?api_key={TMDB_API_KEY}&query={query}"
@@ -86,6 +122,9 @@ def fetch_poster(title):
     except:
         return "https://via.placeholder.com/300x450?text=No+Poster"
 
+# --------------------------
+# 🎯 Recommendation Function
+# --------------------------
 def recommend(movie):
     if movie not in movies['title'].values:
         return [], []
@@ -96,7 +135,9 @@ def recommend(movie):
     posters = [fetch_poster(title) for title in titles]
     return titles, posters
 
-# UI Layout
+# --------------------------
+# 🧩 Streamlit UI Layout
+# --------------------------
 movie_list = movies['title'].values
 selected_movie = st.selectbox("🎥 Select a movie to get recommendations:", movie_list)
 
@@ -104,10 +145,10 @@ if st.button("🔍 Recommend"):
     names, posters = recommend(selected_movie)
     if names:
         st.markdown("### ✅ Top 5 Recommended Movies:")
-        cols = st.columns(5)
-        for idx in range(5):
-            with cols[idx]:
-                st.image(posters[idx], use_column_width=True)
-                st.caption(names[idx])
+        cols = st.columns(5, gap="medium")
+        for idx, col in enumerate(cols):
+            with col:
+                st.image(posters[idx], use_container_width=True)
+                st.markdown(f"**{names[idx]}**", unsafe_allow_html=True)
     else:
         st.warning("Movie not found in the dataset.")
