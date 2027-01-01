@@ -1,6 +1,7 @@
 """Content-based model: movies with similar genres, people, story and keywords."""
 import ast
 
+import numpy as np
 import pandas as pd
 from nltk.stem.porter import PorterStemmer
 from scipy.sparse import hstack
@@ -69,3 +70,17 @@ def content_similarity(movies):
     vector2 = normalize(tfidf.fit_transform(movies['tag2']))
     vectors = hstack([vector1, vector2])
     return cosine_similarity(vectors)
+
+
+def content_neighbours(similarity, movie_ids, top_k=50):
+    """Return each movie's most similar movies as movie_id, neighbour_id, score."""
+    movie_ids = np.asarray(movie_ids)
+    scores = np.array(similarity, dtype="float32")
+    np.fill_diagonal(scores, 0)
+    top = np.argsort(-scores, axis=1, kind="stable")[:, :top_k]
+    table = pd.DataFrame({
+        "movie_id": np.repeat(movie_ids, top.shape[1]),
+        "neighbour_id": movie_ids[top].ravel(),
+        "score": np.take_along_axis(scores, top, axis=1).ravel(),
+    })
+    return table[table["score"] > 0].reset_index(drop=True)
