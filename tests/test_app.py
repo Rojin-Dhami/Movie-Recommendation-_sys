@@ -85,6 +85,18 @@ class AppTestCase(unittest.TestCase):
         self.assertEqual(app.multiselect[0].value, [862, 12, 14160])
         self.assertEqual(len(app.button), 0)
 
+    def test_filter_narrows_suggestions_and_resets_when_unavailable(self):
+        app = self.run_app([BATMAN_1989])
+        app.session_state["only"] = "Animation"
+        app.run()
+        page = self.html(app)
+        self.assertIn("<h3>Toy Story</h3>", page)
+        self.assertNotIn("<h3>Batman</h3>", page)
+        # Neither suggestion for the 1966 Batman is an animation
+        app.multiselect[0].set_value([BATMAN_1966]).run()
+        self.assertFalse(app.exception)
+        self.assertIn("<h3>Jaws</h3>", self.html(app))
+
     def test_genre_shows_matching_movies_and_more_on_request(self):
         app = self.run_app()
         app.session_state["genre"] = "Western"

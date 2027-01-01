@@ -5,7 +5,7 @@ import pandas as pd
 import streamlit as st
 
 from recommender import build
-from recommender.genres import list_genres, top_in_genre
+from recommender.genres import genres_among, keep_genre, list_genres, top_in_genre
 from recommender.hybrid import MAX_PICKS, main_reasons, recommend
 from recommender.posters import fetch_posters
 
@@ -80,10 +80,16 @@ def show_starters(movies, api_key):
             )
 
 def show_recommendations(movies, neighbours, picked, api_key):
-    results = recommend(neighbours, picked, n=RESULTS)["neighbour_id"].tolist()
+    ranked = recommend(neighbours, picked, n=len(movies))["neighbour_id"].tolist()
+    st.html('<h2 class="section-title">Watch next</h2>')
+    options = genres_among(movies, ranked)
+    # A genre chosen for earlier picks may not be available for these ones
+    if st.session_state.get("only") not in options:
+        st.session_state["only"] = None
+    genre = st.pills("Show only", options, key="only") if options else None
+    results = (keep_genre(movies, ranked, genre) if genre else ranked)[:RESULTS]
     # With one pick, every reason would be the same
     reasons = main_reasons(neighbours, picked, results) if len(picked) > 1 else {}
-    st.html('<h2 class="section-title">Watch next</h2>')
     show_movies(movies, results, api_key, {i: movies.title[pick] for i, pick in reasons.items()})
     if len(picked) < 3:
         st.caption("Add another movie you like for better suggestions.")
