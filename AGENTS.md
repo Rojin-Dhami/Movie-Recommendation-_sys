@@ -43,7 +43,7 @@ python -m unittest
 python -m recommender.ratings
 ```
 
-`build` and `ratings` need `data/ml-latest-small/`, from https://grouplens.org/datasets/movielens/latest/.
+`build` uses `data/ml-32m/` (https://grouplens.org/datasets/movielens/32m/) and takes about 90 seconds. `ratings` uses `data/ml-latest-small/` (https://grouplens.org/datasets/movielens/latest/). Both accept the other folder name as an argument.
 
 Posters need `TMDB_API_KEY` in `.streamlit/secrets.toml`. The app must keep working without it. Git ignores everything in `.streamlit/` except `config.toml`.
 
@@ -54,6 +54,7 @@ Posters need `TMDB_API_KEY` in `.streamlit/secrets.toml`. The app must keep work
 - **Keep rows and matrices aligned.** Row `i` of the movies table must be row `i` of every similarity matrix. Call `reset_index(drop=True)` after dropping or filtering rows.
 - **Do not tune on test data.** Choose settings on validation, then score once on test.
 - **Always compare with the popularity baseline.** Report results for 5 picks and for 1 pick.
+- **Settings depend on the dataset.** `MIN_COMMON` in `recommender/build.py` is 5 for the small dataset and 50 for the large one. Check lesser-known movies too, because overall scores hide problems there.
 - **Plan for the 32M dataset.** Avoid loading all ratings at once or building a dense user x movie matrix.
 
 ## Working agreement
@@ -67,4 +68,4 @@ Posters need `TMDB_API_KEY` in `.streamlit/secrets.toml`. The app must keep work
 ## Known issues
 
 - An old TMDB API key is still in the git history. Treat it as compromised and never reuse it.
-- Popular movies are recommended often, because the small MovieLens dataset has the most evidence for them.
+- Very popular movies still appear often. Stronger popularity penalties were tested on validation data and lowered accuracy.

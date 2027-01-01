@@ -45,9 +45,13 @@ python -m venv .venv
 # Install dependencies
 pip install -r requirements.txt
 
-# Download ml-latest-small.zip from https://grouplens.org/datasets/movielens/latest/
+# Download ml-32m.zip (239 MB) from https://grouplens.org/datasets/movielens/32m/
 # and unzip it in the data folder, then build the recommendations (once)
 python -m recommender.build
+
+# Or use the smaller, less accurate ml-latest-small.zip (1 MB)
+# from https://grouplens.org/datasets/movielens/latest/
+python -m recommender.build ml-latest-small
 
 # Run the Streamlit app
 streamlit run app.py
@@ -93,6 +97,8 @@ Hybrid: blends the two scores, then adds them up across your picked movies
 
 `notebooks/hybrid.ipynb` shows how the two models are blended
 
+`notebooks/large_dataset.ipynb` shows what changed with 32 million ratings
+
 Run `python -m recommender.ratings` to see how many movies have ratings, and `python -m unittest` to run the tests
 
 🖼️ Demo Preview
@@ -110,8 +116,6 @@ TMDB 5000 Movies Dataset (Kaggle)
 [MovieLens](https://grouplens.org/datasets/movielens/) ratings: F. Maxwell Harper and Joseph A. Konstan. 2015. The MovieLens Datasets: History and Context. ACM Transactions on Interactive Intelligent Systems (TiiS) 5, 4: 19:1–19:19. https://doi.org/10.1145/2827872
 
 📈 Future Enhancements
-
-🔹 Use the larger MovieLens dataset
 
 🔹 Deploy publicly via Streamlit Cloud or Hugging Face Spaces
 
