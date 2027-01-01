@@ -67,6 +67,8 @@ Run `python ratings.py` to see how many movies have ratings
 
 Open `collaborative_filtering.ipynb` for a step-by-step explanation
 
+Open `evaluation.ipynb` to see how the models compare on hidden ratings
+
 Run `python -m unittest` to run the tests
 
 🖼️ Demo Preview
