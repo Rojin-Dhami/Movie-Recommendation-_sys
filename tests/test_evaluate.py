@@ -65,6 +65,15 @@ class EvaluateTest(unittest.TestCase):
         self.assertEqual(together["recall"][0], 1)
         self.assertEqual(separate["recall"][0], 0.5)
 
+    def test_picks_uses_everything_when_the_user_has_fewer_likes(self):
+        similarity = make_similarity({(10, 30): 0.9})
+        known = make_ratings([(1, 10, 5), (1, 20, 5)])
+        hidden = make_ratings([(1, 30, 5)])
+        one, _ = evaluate(similarity, known, hidden, MOVIES, picks=1, draws=50)
+        five, _ = evaluate(similarity, known, hidden, MOVIES, picks=5)
+        self.assertTrue(0 < one["recall"][0] < 1)
+        self.assertEqual(five["recall"][0], 1)
+
 
 if __name__ == "__main__":
     unittest.main()

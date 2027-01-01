@@ -33,13 +33,14 @@ def popularity_matrix(ratings, movie_ids):
     return np.broadcast_to(counts, (len(counts), len(counts)))
 
 
-def evaluate(similarity, known, hidden, movie_ids, k=10, per_movie=False):
+def evaluate(similarity, known, hidden, movie_ids, k=10, per_movie=False, picks=None, draws=10):
     """Score a movie x movie matrix on each user's hidden likes.
 
     Movies the user already rated in `known` are never recommended.
-    per_movie=False: recommend from all the user's liked movies together.
-    per_movie=True:  recommend from one liked movie at a time, like the app,
-                     and average the results.
+    By default, recommend from all the user's liked movies together.
+    per_movie=True: recommend from one liked movie at a time and average the results.
+    picks=5:        recommend from up to 5 random liked movies, like the app's picker,
+                    and average over `draws` random choices.
 
     Returns (one row of metrics per user, share of the catalogue recommended).
     """
@@ -60,9 +61,18 @@ def evaluate(similarity, known, hidden, movie_ids, k=10, per_movie=False):
         target = np.zeros(len(index), dtype=bool)
         target[targets[user]] = True
 
-        scores = np.array(similarity[liked], dtype="float32")
-        if not per_movie:
-            scores = scores.sum(axis=0, keepdims=True)
+        if per_movie:
+            scores = np.array(similarity[liked], dtype="float32")
+        elif picks:
+            # Seeding by user gives every model the same random picks
+            rng = np.random.default_rng([0, user])
+            size = min(picks, len(liked))
+            scores = np.stack([
+                similarity[rng.choice(liked, size, replace=False)].sum(axis=0)
+                for _ in range(draws)
+            ])
+        else:
+            scores = np.array(similarity[liked], dtype="float32").sum(axis=0, keepdims=True)
         scores[:, history["column"].to_numpy()] = -np.inf
 
         top = np.argsort(-scores, axis=1, kind="stable")[:, :k]
