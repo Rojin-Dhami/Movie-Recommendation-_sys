@@ -49,9 +49,11 @@ st.markdown('<div class="title">🎬 Movie Recommendation System</div>', unsafe_
 def load_data():
     movies = pd.read_csv("tmdb_5000_movies.csv")
     credits = pd.read_csv("tmdb_5000_credits.csv")
-    movies = movies.merge(credits, on="title")
+    movies = movies.merge(credits.drop(columns="title"), left_on="id", right_on="movie_id")
     movies = movies[['genres', 'movie_id', 'cast', 'overview', 'title', 'keywords', 'crew']]
     movies.dropna(inplace=True)
+    # Row labels must match positions in the similarity matrix
+    movies.reset_index(drop=True, inplace=True)
 
     def convert(obj):
         return [i['name'] for i in ast.literal_eval(obj)]
