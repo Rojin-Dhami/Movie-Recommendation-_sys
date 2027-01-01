@@ -1,7 +1,9 @@
-import streamlit as st
+import pandas as pd
 import requests
+import streamlit as st
 
-from recommender.content import content_similarity, load_movies
+from recommender import build
+from recommender.hybrid import MAX_PICKS, recommend
 
 # --------------------------
 # 🎬 Streamlit Configuration
@@ -32,70 +34,88 @@ st.markdown("""
         background-color: #17a34a;
         color: white;
     }
+    .no-poster {
+        aspect-ratio: 2 / 3;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border: 1px solid #444;
+        border-radius: 8px;
+        color: #888;
+        margin-bottom: 1em;
+    }
     </style>
 """, unsafe_allow_html=True)
 
 st.markdown('<div class="title">🎬 Movie Recommendation System</div>', unsafe_allow_html=True)
 
 # --------------------------
-# 📦 Load and Preprocess Data
+# Load Data
 # --------------------------
 @st.cache_data
-def load_data():
-    return load_movies()
+def load_movie_titles():
+    return build.load_titles()
 
-movies = load_data()
+@st.cache_data
+def load_recommendations(modified_time):
+    # A rebuilt file has a new modified time, which refreshes the cache
+    return pd.read_parquet(build.RECOMMENDATIONS_FILE)
+
+if not build.RECOMMENDATIONS_FILE.exists():
+    st.error("No recommendations found. Run `python -m recommender.build` first, then reload this page.")
+    st.stop()
+
+titles = load_movie_titles()
+neighbours = load_recommendations(build.RECOMMENDATIONS_FILE.stat().st_mtime)
 
 # --------------------------
-# 🧠 Feature Engineering
+# Movie Posters
 # --------------------------
-similarity = content_similarity(movies)
-
-# --------------------------
-# 🖼️ Fetch Movie Poster
-# --------------------------
-TMDB_API_KEY = "b783d96acb639eaf1e1d8ef2aad208af"
-
-def fetch_poster(title):
-    """Fetch movie poster from TMDB API"""
+def get_api_key():
     try:
-        query = title.replace(" ", "%20")
-        url = f"https://api.themoviedb.org/3/search/movie?api_key={TMDB_API_KEY}&query={query}"
-        response = requests.get(url)
-        data = response.json()
-        poster_path = data['results'][0]['poster_path']
-        full_path = "https://image.tmdb.org/t/p/w500/" + poster_path
-        return full_path
-    except:
-        return "https://via.placeholder.com/300x450?text=No+Poster"
+        return st.secrets.get("TMDB_API_KEY")
+    except FileNotFoundError:
+        return None
+
+@st.cache_data(ttl="1d", show_spinner=False)
+def request_poster(movie_id, _api_key):
+    response = requests.get(
+        f"https://api.themoviedb.org/3/movie/{movie_id}", params={"api_key": _api_key}, timeout=5
+    )
+    response.raise_for_status()
+    path = response.json().get("poster_path")
+    return f"https://image.tmdb.org/t/p/w500{path}" if path else None
+
+def fetch_poster(movie_id):
+    """Return a poster URL, or None if there is no key, no poster or no connection."""
+    api_key = get_api_key()
+    if not api_key:
+        return None
+    try:
+        return request_poster(movie_id, api_key)
+    except requests.RequestException:
+        return None
 
 # --------------------------
-# 🎯 Recommendation Function
+# Streamlit UI Layout
 # --------------------------
-def recommend(movie):
-    if movie not in movies['title'].values:
-        return [], []
-    index = movies[movies['title'] == movie].index[0]
-    distances = similarity[index]
-    movie_list = sorted(list(enumerate(distances)), reverse=True, key=lambda x: x[1])[1:6]
-    titles = [movies.iloc[i[0]].title for i in movie_list]
-    posters = [fetch_poster(title) for title in titles]
-    return titles, posters
+picked = st.multiselect(
+    f"🎥 Pick up to {MAX_PICKS} movies you like:",
+    options=titles.index.tolist(),
+    format_func=lambda movie_id: titles[movie_id],
+    max_selections=MAX_PICKS,
+    placeholder="Type a movie name",
+)
+st.caption("More picks give better recommendations.")
 
-# --------------------------
-# 🧩 Streamlit UI Layout
-# --------------------------
-movie_list = movies['title'].values
-selected_movie = st.selectbox("🎥 Select a movie to get recommendations:", movie_list)
-
-if st.button("🔍 Recommend"):
-    names, posters = recommend(selected_movie)
-    if names:
-        st.markdown("### ✅ Top 5 Recommended Movies:")
-        cols = st.columns(5, gap="medium")
-        for idx, col in enumerate(cols):
-            with col:
-                st.image(posters[idx], use_container_width=True)
-                st.markdown(f"**{names[idx]}**", unsafe_allow_html=True)
-    else:
-        st.warning("Movie not found in the dataset.")
+if st.button("🔍 Recommend", disabled=not picked):
+    results = recommend(neighbours, picked)["neighbour_id"].tolist()
+    st.markdown("### ✅ Top 5 Recommended Movies:")
+    for col, movie_id in zip(st.columns(5, gap="medium"), results):
+        with col:
+            poster = fetch_poster(movie_id)
+            if poster:
+                st.image(poster, use_container_width=True)
+            else:
+                st.markdown('<div class="no-poster">No poster</div>', unsafe_allow_html=True)
+            st.markdown(f"**{titles[movie_id]}**")
