@@ -1,6 +1,7 @@
 streamlit>=1.46
 pandas>=2.2
 numpy>=2.0
+pyarrow>=20.0
 scikit-learn>=1.6
 scipy>=1.15
 nltk>=3.9

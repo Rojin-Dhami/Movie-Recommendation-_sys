@@ -1,3 +1,5 @@
 .ipynb_checkpoints/
 __pycache__/
 ml-*/
+data/recommendations.parquet
+.streamlit/secrets.toml
