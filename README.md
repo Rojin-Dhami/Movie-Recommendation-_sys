@@ -57,6 +57,18 @@ Computes cosine similarity between movie vectors
 
 Displays the top recommended movies similar to the selected one
 
+🤝 Collaborative Filtering (in progress)
+
+A second model recommends movies liked by the same people, using MovieLens ratings. It is not connected to the app yet.
+
+Download ml-latest-small.zip from the [MovieLens page](https://grouplens.org/datasets/movielens/latest/) and unzip it in the project folder
+
+Run `python ratings.py` to see how many movies have ratings
+
+Open `collaborative_filtering.ipynb` for a step-by-step explanation
+
+Run `python -m unittest` to run the tests
+
 🖼️ Demo Preview
 
 
@@ -68,6 +80,8 @@ Example:
 📊 Dataset Source
 
 TMDB 5000 Movies Dataset (Kaggle)
+
+[MovieLens](https://grouplens.org/datasets/movielens/) ratings: F. Maxwell Harper and Joseph A. Konstan. 2015. The MovieLens Datasets: History and Context. ACM Transactions on Interactive Intelligent Systems (TiiS) 5, 4: 19:1–19:19. https://doi.org/10.1145/2827872
 
 📈 Future Enhancements
 
