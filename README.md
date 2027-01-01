@@ -105,10 +105,13 @@ Run `python -m recommender.ratings` to see how many movies have ratings, and `py
 
 🖼️ Demo Preview
 
+Pick a few movies you like and get recommendations, with a genre filter:
 
-Example:
+<img alt="Ten recommendations for Inception, The Matrix and Interstellar" src="assets/demo-recommendations.jpg" />
 
-<img width="1865" height="857" alt="image" src="https://github.com/user-attachments/assets/a5be2c3b-e8f7-4a3c-9740-70ae11196821" />
+Start from a ready-made set, or browse the best movies in each genre:
+
+<img alt="Start page with starter sets and genres" src="assets/demo-home.jpg" />
 
 
 📊 Dataset Source
