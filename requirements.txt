@@ -1,0 +1,14 @@
+# App and models
+streamlit==1.46.1
+pandas==2.2.3
+numpy==2.4.3
+pyarrow==20.0.0
+scikit-learn==1.6.1
+scipy==1.15.1
+nltk==3.9.1
+requests==2.34.2
+
+# Notebooks
+ipykernel==6.29.5
+matplotlib==3.10.0
+seaborn==0.13.2

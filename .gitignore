@@ -1,1 +1,7 @@
+.venv/
 .ipynb_checkpoints/
+__pycache__/
+ml-*/
+data/recommendations.parquet
+.streamlit/*
+!.streamlit/config.toml

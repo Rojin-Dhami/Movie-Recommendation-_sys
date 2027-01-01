@@ -1,154 +1,154 @@
-import streamlit as st
+from html import escape
+from pathlib import Path
+
 import pandas as pd
-import ast
-import requests
-from sklearn.feature_extraction.text import CountVectorizer, TfidfVectorizer
-from sklearn.metrics.pairwise import cosine_similarity
-from sklearn.preprocessing import normalize
-from scipy.sparse import hstack
-from nltk.stem.porter import PorterStemmer
+import streamlit as st
+
+from recommender import build
+from recommender.genres import genres_among, keep_genre, list_genres, top_in_genre
+from recommender.hybrid import MAX_PICKS, main_reasons, recommend
+from recommender.posters import fetch_posters
+
+RESULTS = 10
+STARTERS = {
+    "Family favourites": [862, 12, 14160],  # Toy Story, Finding Nemo, Up
+    "Mind-bending sci-fi": [27205, 603, 157336],  # Inception, The Matrix, Interstellar
+    "Love stories": [11036, 4348, 508],  # The Notebook, Pride & Prejudice, Love Actually
+    "Scary night in": [694, 348, 539],  # The Shining, Alien, Psycho
+}
+
+st.set_page_config(page_title="Movie Recommender", page_icon="🎬", layout="wide")
+css = (Path(__file__).parent / "assets" / "style.css").read_text(encoding="utf-8")
+st.markdown(f"<style>{css}</style>", unsafe_allow_html=True)
 
 # --------------------------
-# 🎬 Streamlit Configuration
-# --------------------------
-st.set_page_config(page_title="Movie Recommender", layout="wide")
-
-# Custom CSS for styling
-st.markdown("""
-    <style>
-    body {
-        background-color: #0e1117;
-        color: white;
-    }
-    .title {
-        text-align: center;
-        font-size: 2.5em;
-        color: #1DB954;
-        font-weight: bold;
-    }
-    .stButton>button {
-        background-color: #1DB954;
-        color: white;
-        font-weight: bold;
-        border-radius: 8px;
-        padding: 0.5em 1.2em;
-    }
-    .stButton>button:hover {
-        background-color: #17a34a;
-        color: white;
-    }
-    </style>
-""", unsafe_allow_html=True)
-
-st.markdown('<div class="title">🎬 Movie Recommendation System</div>', unsafe_allow_html=True)
-
-# --------------------------
-# 📦 Load and Preprocess Data
+# Load Data
 # --------------------------
 @st.cache_data
-def load_data():
-    movies = pd.read_csv("tmdb_5000_movies.csv")
-    credits = pd.read_csv("tmdb_5000_credits.csv")
-    movies = movies.merge(credits, on="title")
-    movies = movies[['genres', 'movie_id', 'cast', 'overview', 'title', 'keywords', 'crew']]
-    movies.dropna(inplace=True)
+def load_movies():
+    return build.load_movie_details()
 
-    def convert(obj):
-        return [i['name'] for i in ast.literal_eval(obj)]
+@st.cache_data
+def load_recommendations(modified_time):
+    # A rebuilt file has a new modified time, which refreshes the cache
+    return pd.read_parquet(build.RECOMMENDATIONS_FILE)
 
-    def convert1(obj):
-        return [i['name'] for i in ast.literal_eval(obj)[:3]]
-
-    def fetch_director(obj):
-        for i in ast.literal_eval(obj):
-            if i['job'] == 'Director':
-                return [i['name']]
-        return []
-
-    movies['genres'] = movies['genres'].apply(convert)
-    movies['keywords'] = movies['keywords'].apply(convert)
-    movies['cast'] = movies['cast'].apply(convert1)
-    movies['crew'] = movies['crew'].apply(fetch_director)
-    movies['overview'] = movies['overview'].apply(lambda x: x.split())
-    movies['cast'] = movies['cast'].apply(lambda x: [i.replace(" ", "") for i in x])
-    movies['crew'] = movies['crew'].apply(lambda x: [i.replace(" ", "") for i in x])
-    movies['genres'] = movies['genres'].apply(lambda x: [i.replace(" ", "") for i in x])
-    movies['keywords'] = movies['keywords'].apply(lambda x: [i.replace(" ", "") for i in x])
-    movies['tag1'] = movies.genres + movies.cast + movies.crew
-    movies['tag2'] = movies.overview + movies.keywords
-    movies = movies[['movie_id', 'title', 'tag1', 'tag2']]
-    movies['tag1'] = movies['tag1'].apply(lambda x: " ".join(x))
-    movies['tag2'] = movies['tag2'].apply(lambda x: " ".join(x))
-    movies['tag1'] = movies['tag1'].apply(lambda x: x.lower())
-    movies['tag2'] = movies['tag2'].apply(lambda x: x.lower())
-
-    ps = PorterStemmer()
-    def stem(text):
-        return " ".join([ps.stem(i) for i in text.split()])
-
-    movies['tag1'] = movies['tag1'].apply(stem)
-    movies['tag2'] = movies['tag2'].apply(stem)
-
-    return movies
-
-movies = load_data()
-
-# --------------------------
-# 🧠 Feature Engineering
-# --------------------------
-cv = CountVectorizer(max_features=5000, stop_words='english')
-tfidf = TfidfVectorizer(max_features=5000, stop_words='english')
-
-vector1 = normalize(cv.fit_transform(movies['tag1']))
-vector2 = normalize(tfidf.fit_transform(movies['tag2']))
-vectors = hstack([vector1, vector2])
-similarity = cosine_similarity(vectors)
-
-# --------------------------
-# 🖼️ Fetch Movie Poster
-# --------------------------
-TMDB_API_KEY = "b783d96acb639eaf1e1d8ef2aad208af"
-
-def fetch_poster(title):
-    """Fetch movie poster from TMDB API"""
+def get_api_key():
     try:
-        query = title.replace(" ", "%20")
-        url = f"https://api.themoviedb.org/3/search/movie?api_key={TMDB_API_KEY}&query={query}"
-        response = requests.get(url)
-        data = response.json()
-        poster_path = data['results'][0]['poster_path']
-        full_path = "https://image.tmdb.org/t/p/w500/" + poster_path
-        return full_path
-    except:
-        return "https://via.placeholder.com/300x450?text=No+Poster"
+        return st.secrets.get("TMDB_API_KEY")
+    except FileNotFoundError:
+        return None
 
 # --------------------------
-# 🎯 Recommendation Function
+# HTML Pieces
 # --------------------------
-def recommend(movie):
-    if movie not in movies['title'].values:
-        return [], []
-    index = movies[movies['title'] == movie].index[0]
-    distances = similarity[index]
-    movie_list = sorted(list(enumerate(distances)), reverse=True, key=lambda x: x[1])[1:6]
-    titles = [movies.iloc[i[0]].title for i in movie_list]
-    posters = [fetch_poster(title) for title in titles]
-    return titles, posters
+def poster_html(movie, url):
+    if url:
+        return f'<div class="poster"><img src="{escape(url)}" alt="Poster of {escape(movie.title)}"></div>'
+    return f'<div class="poster"><div class="blank">{escape(movie.title)}</div></div>'
+
+def movie_html(movie, url, reason=None):
+    rating = f"★ {movie.rating:.1f}" if pd.notna(movie.rating) else ""
+    facts = " · ".join(filter(None, [movie.year, rating, ", ".join(movie.genres[:2])]))
+    why = f'<p class="why">Suggested by <b>{escape(reason)}</b></p>' if reason else ""
+    return (
+        f'<article class="movie">{poster_html(movie, url)}'
+        f'<h3>{escape(movie.title)}</h3><p class="facts">{escape(facts)}</p>{why}'
+        f'<details><summary>Story</summary><p>{escape(movie.overview)}</p></details></article>'
+    )
+
+def show_movies(movies, ids, api_key, reasons=None):
+    with st.spinner("Finding movies..."):
+        posters = fetch_posters(ids, api_key)
+    cards = "".join(
+        movie_html(movies.loc[i], posters.get(i), (reasons or {}).get(i)) for i in ids
+    )
+    st.html(f'<div class="movies">{cards}</div>')
 
 # --------------------------
-# 🧩 Streamlit UI Layout
+# Page Sections
 # --------------------------
-movie_list = movies['title'].values
-selected_movie = st.selectbox("🎥 Select a movie to get recommendations:", movie_list)
+def show_starters(movies, api_key):
+    st.html('<h2 class="section-title">Not sure where to start?</h2>')
+    posters = fetch_posters([i for ids in STARTERS.values() for i in ids], api_key)
+    for column, (name, ids) in zip(st.columns(len(STARTERS), gap="medium"), STARTERS.items()):
+        with column:
+            strip = "".join(poster_html(movies.loc[i], posters.get(i)) for i in ids)
+            st.html(f'<div class="strip">{strip}</div>')
+            st.button(
+                name, use_container_width=True, on_click=st.session_state.update, args=({"picks": ids},)
+            )
 
-if st.button("🔍 Recommend"):
-    names, posters = recommend(selected_movie)
-    if names:
-        st.markdown("### ✅ Top 5 Recommended Movies:")
-        cols = st.columns(5, gap="medium")
-        for idx, col in enumerate(cols):
-            with col:
-                st.image(posters[idx], use_container_width=True)
-                st.markdown(f"**{names[idx]}**", unsafe_allow_html=True)
-    else:
-        st.warning("Movie not found in the dataset.")
+def show_recommendations(movies, neighbours, picked, api_key):
+    ranked = recommend(neighbours, picked, n=len(movies))["neighbour_id"].tolist()
+    st.html('<h2 class="section-title">Watch next</h2>')
+    options = genres_among(movies, ranked)
+    # A genre chosen for earlier picks may not be available for these ones
+    if st.session_state.get("only") not in options:
+        st.session_state["only"] = None
+    genre = st.pills("Show only", options, key="only") if options else None
+    results = (keep_genre(movies, ranked, genre) if genre else ranked)[:RESULTS]
+    # With one pick, every reason would be the same
+    reasons = main_reasons(neighbours, picked, results) if len(picked) > 1 else {}
+    show_movies(movies, results, api_key, {i: movies.title[pick] for i, pick in reasons.items()})
+    if len(picked) < 3:
+        st.caption("Add another movie you like for better suggestions.")
+
+def reset_genre_count():
+    st.session_state.genre_count = RESULTS
+
+def show_more_in_genre():
+    st.session_state.genre_count += RESULTS
+
+def show_genres(movies, api_key):
+    st.html('<h2 class="section-title">Browse by genre</h2>')
+    genre = st.pills(
+        "Genre",
+        list_genres(movies),
+        key="genre",
+        on_change=reset_genre_count,
+        label_visibility="collapsed",
+    )
+    if not genre:
+        return
+    count = st.session_state.setdefault("genre_count", RESULTS)
+    # Ask for one extra to know whether there are more to show
+    ids = top_in_genre(movies, genre, n=count + 1)
+    show_movies(movies, ids[:count], api_key)
+    if len(ids) > count:
+        st.button(f"Show more {genre} movies", on_click=show_more_in_genre)
+
+# --------------------------
+# Page
+# --------------------------
+st.html(
+    '<div class="masthead"><h1>Movie Recommendation System</h1>'
+    f"<p>Pick up to {MAX_PICKS} movies you like and get {RESULTS} to watch next.</p></div>"
+)
+
+if not build.RECOMMENDATIONS_FILE.exists():
+    st.error("No recommendations found. Run `python -m recommender.build` first, then reload this page.")
+    st.stop()
+
+movies = load_movies()
+neighbours = load_recommendations(build.RECOMMENDATIONS_FILE.stat().st_mtime)
+api_key = get_api_key()
+
+picked = st.multiselect(
+    "Movies you like",
+    options=movies.index.tolist(),
+    format_func=movies["label"].get,
+    max_selections=MAX_PICKS,
+    placeholder="Type a movie name",
+    key="picks",
+)
+if picked:
+    show_recommendations(movies, neighbours, picked, api_key)
+else:
+    show_starters(movies, api_key)
+show_genres(movies, api_key)
+
+st.html(
+    '<div class="credits">This product uses the TMDB API but is not endorsed or certified by TMDB. '
+    "Ratings data from MovieLens.</div>"
+)
