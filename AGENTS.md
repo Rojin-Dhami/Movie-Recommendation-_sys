@@ -23,16 +23,17 @@ The app does not compute anything heavy. It loads `data/recommendations.parquet`
 - `recommender/collaborative.py`: item-based collaborative filtering.
 - `recommender/hybrid.py`: blends both models and recommends from 1 to 5 picked movies.
 - `recommender/build.py`: saves the hybrid table for the app, and loads the movie details it shows.
+- `recommender/genres.py`: genre list and the best rated movies in each genre.
 - `recommender/posters.py`: fetches posters from TMDB by movie ID.
 - `recommender/evaluate.py`: time-based split, Recall@10, NDCG@10 and coverage.
 - `recommender/paths.py`: `DATA_DIR`. Use it instead of hardcoded paths.
 - `notebooks/`: explanations and experiments. Reusable code belongs in `recommender/`.
 - `tests/`: `unittest` tests.
-- `data/`: TMDB CSVs, plus MovieLens folders that git ignores.
+- `data/`: TMDB CSVs, plus MovieLens folders that git ignores: `ml-latest-small/` (100K ratings, for quick tests) and `ml-32m/` (32M ratings).
 
 ## Commands
 
-Run from the repository root:
+Run from the repository root, with the virtual environment active (`.venv\Scripts\activate` on Windows). Create it once with `python -m venv .venv`, using Python 3.13.
 
 ```
 pip install -r requirements.txt
@@ -60,6 +61,7 @@ Posters need `TMDB_API_KEY` in `.streamlit/secrets.toml`. The app must keep work
 - The owner makes all commits and pushes. Do not stage, commit or push; suggest small commits with the exact commands instead.
 - Explain changes in simple language. The owner is learning.
 - Add focused tests when behaviour changes, and re-run any notebook whose results change.
+- `requirements.txt` lists only packages this project uses, with exact versions. Update it when an import is added or removed.
 - Never commit MovieLens data, API keys or other secrets.
 
 ## Known issues

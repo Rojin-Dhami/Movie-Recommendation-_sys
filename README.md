@@ -12,6 +12,8 @@ This project blends two models. The content model finds movies with similar genr
 
 ✅ Blends content-based and collaborative filtering, so every movie gets suggestions
 
+✅ Browse the best movies in 18 genres
+
 ✅ Interactive Streamlit interface
 
 ✅ Tested on hidden ratings against a popularity baseline
@@ -34,6 +36,11 @@ This project blends two models. The content model finds movies with similar genr
 # Clone this repository
 git clone https://github.com/Rojin-Dhami/Movie-Recommendation-_sys.git
 cd Movie-Recommendation-_sys
+
+# Create and activate a virtual environment (Python 3.13)
+python -m venv .venv
+.venv\Scripts\activate        # Windows
+# source .venv/bin/activate   # Mac or Linux
 
 # Install dependencies
 pip install -r requirements.txt
