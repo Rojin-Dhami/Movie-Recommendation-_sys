@@ -3,6 +3,7 @@
 Run `python -m recommender.build`, or pass another MovieLens folder inside data:
 `python -m recommender.build ml-32m`.
 """
+import json
 import sys
 
 import pandas as pd
@@ -25,14 +26,23 @@ def build_recommendations(movielens_dir="ml-latest-small"):
     return table.astype({"movie_id": "int32", "neighbour_id": "int32", "score": "float32"})
 
 
-def load_titles():
-    """Return a label like 'Batman (1989)' for each movie_id."""
-    movies = pd.read_csv(
-        DATA_DIR / "tmdb_5000_movies.csv", usecols=["id", "title", "overview", "release_date"]
-    ).dropna(subset=["overview"])
-    year = movies["release_date"].str[:4]
-    labels = movies["title"] + (" (" + year + ")").fillna("")
-    return pd.Series(labels.to_numpy(), index=movies["id"]).sort_values()
+def load_movie_details():
+    """Return what the app shows for each movie_id, most voted first.
+
+    Columns: title, label ('Batman (1989)'), year, rating, genres, overview.
+    Missing years and ratings with under 10 votes are empty.
+    """
+    movies = pd.read_csv(DATA_DIR / "tmdb_5000_movies.csv").dropna(subset=["overview"])
+    movies = movies.sort_values("vote_count", ascending=False).set_index("id")
+    year = movies["release_date"].str[:4].fillna("")
+    return pd.DataFrame({
+        "title": movies["title"],
+        "label": movies["title"] + year.map(lambda value: f" ({value})" if value else ""),
+        "year": year,
+        "rating": movies["vote_average"].where(movies["vote_count"] >= 10),
+        "genres": movies["genres"].map(lambda text: [genre["name"] for genre in json.loads(text)]),
+        "overview": movies["overview"],
+    })
 
 
 if __name__ == "__main__":

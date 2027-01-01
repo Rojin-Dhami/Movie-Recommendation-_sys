@@ -52,3 +52,12 @@ def recommend(neighbours, picked_ids, n=5):
     return totals.sort_values(
         ["score", "neighbour_id"], ascending=[False, True], ignore_index=True
     ).head(n)
+
+
+def main_reasons(neighbours, picked_ids, recommended_ids):
+    """Return, for each recommended movie, the picked movie that contributed most."""
+    rows = neighbours[
+        neighbours["movie_id"].isin(picked_ids) & neighbours["neighbour_id"].isin(recommended_ids)
+    ]
+    best = rows.sort_values("score", ascending=False).drop_duplicates("neighbour_id")
+    return dict(zip(best["neighbour_id"], best["movie_id"]))

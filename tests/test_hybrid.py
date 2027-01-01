@@ -4,7 +4,7 @@ import numpy as np
 import pandas as pd
 
 from recommender.content import content_neighbours
-from recommender.hybrid import blend_neighbours, recommend
+from recommender.hybrid import blend_neighbours, main_reasons, recommend
 
 
 def make_table(rows):
@@ -53,6 +53,10 @@ class RecommendTest(unittest.TestCase):
         result = recommend(self.neighbours, [1, 2])
         self.assertEqual(result["neighbour_id"].tolist(), [8, 7])
         self.assertAlmostEqual(result["score"][0], 0.6)
+
+    def test_main_reason_is_the_strongest_pick(self):
+        neighbours = make_table([(1, 7, 0.2), (2, 7, 0.6), (3, 7, 0.9), (1, 8, 0.1)])
+        self.assertEqual(main_reasons(neighbours, [1, 2], [7, 8]), {7: 2, 8: 1})
 
     def test_rejects_no_picks_and_too_many_picks(self):
         for picks in ([], [1, 2, 3, 4, 5, 6]):
