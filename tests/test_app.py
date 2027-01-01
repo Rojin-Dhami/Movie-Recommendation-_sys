@@ -7,6 +7,7 @@ import pandas as pd
 import requests
 import streamlit as st
 from streamlit.testing.v1 import AppTest
+from streamlit.testing.v1.element_tree import ButtonGroup
 
 from recommender.paths import DATA_DIR
 from recommender.posters import request_poster
@@ -19,8 +20,17 @@ NEIGHBOURS = pd.DataFrame(
 BATMAN_1989, BATMAN_1966, TOY_STORY, JAWS = 268, 2661, 862, 578
 
 
+def selected_pill(group):
+    """Streamlit 1.46's test tool expects a list, but single-choice pills hold one value or None."""
+    labels = [option.content for option in group.options]
+    return [] if group.value is None else [labels.index(group.value)]
+
+
 class AppTestCase(unittest.TestCase):
     def setUp(self):
+        pills_patch = patch.object(ButtonGroup, "indices", property(selected_pill))
+        pills_patch.start()
+        self.addCleanup(pills_patch.stop)
         st.cache_data.clear()
         request_poster.cache_clear()
         folder = tempfile.TemporaryDirectory()
@@ -74,6 +84,15 @@ class AppTestCase(unittest.TestCase):
         self.assertFalse(app.exception)
         self.assertEqual(app.multiselect[0].value, [862, 12, 14160])
         self.assertEqual(len(app.button), 0)
+
+    def test_genre_shows_matching_movies_and_more_on_request(self):
+        app = self.run_app()
+        app.session_state["genre"] = "Western"
+        app.run()
+        self.assertEqual(self.html(app).count('class="movie"'), 10)
+        app.button[-1].click().run()
+        self.assertFalse(app.exception)
+        self.assertEqual(self.html(app).count('class="movie"'), 20)
 
     def test_missing_file_explains_how_to_build_it(self):
         self.file.unlink()

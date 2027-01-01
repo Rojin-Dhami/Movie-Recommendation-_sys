@@ -5,6 +5,7 @@ import pandas as pd
 import streamlit as st
 
 from recommender import build
+from recommender.genres import list_genres, top_in_genre
 from recommender.hybrid import MAX_PICKS, main_reasons, recommend
 from recommender.posters import fetch_posters
 
@@ -46,7 +47,7 @@ def poster_html(movie, url):
         return f'<div class="poster"><img src="{escape(url)}" alt="Poster of {escape(movie.title)}"></div>'
     return f'<div class="poster"><div class="blank">{escape(movie.title)}</div></div>'
 
-def movie_html(movie, url, reason):
+def movie_html(movie, url, reason=None):
     rating = f"★ {movie.rating:.1f}" if pd.notna(movie.rating) else ""
     facts = " · ".join(filter(None, [movie.year, rating, ", ".join(movie.genres[:2])]))
     why = f'<p class="why">Suggested by <b>{escape(reason)}</b></p>' if reason else ""
@@ -55,6 +56,14 @@ def movie_html(movie, url, reason):
         f'<h3>{escape(movie.title)}</h3><p class="facts">{escape(facts)}</p>{why}'
         f'<details><summary>Story</summary><p>{escape(movie.overview)}</p></details></article>'
     )
+
+def show_movies(movies, ids, api_key, reasons=None):
+    with st.spinner("Finding movies..."):
+        posters = fetch_posters(ids, api_key)
+    cards = "".join(
+        movie_html(movies.loc[i], posters.get(i), (reasons or {}).get(i)) for i in ids
+    )
+    st.html(f'<div class="movies">{cards}</div>')
 
 # --------------------------
 # Page Sections
@@ -74,14 +83,34 @@ def show_recommendations(movies, neighbours, picked, api_key):
     results = recommend(neighbours, picked, n=RESULTS)["neighbour_id"].tolist()
     # With one pick, every reason would be the same
     reasons = main_reasons(neighbours, picked, results) if len(picked) > 1 else {}
-    with st.spinner("Finding movies..."):
-        posters = fetch_posters(results, api_key)
-    cards = "".join(
-        movie_html(movies.loc[i], posters.get(i), movies.title.get(reasons.get(i))) for i in results
-    )
-    st.html(f'<h2 class="section-title">Watch next</h2><div class="movies">{cards}</div>')
+    st.html('<h2 class="section-title">Watch next</h2>')
+    show_movies(movies, results, api_key, {i: movies.title[pick] for i, pick in reasons.items()})
     if len(picked) < 3:
         st.caption("Add another movie you like for better suggestions.")
+
+def reset_genre_count():
+    st.session_state.genre_count = RESULTS
+
+def show_more_in_genre():
+    st.session_state.genre_count += RESULTS
+
+def show_genres(movies, api_key):
+    st.html('<h2 class="section-title">Browse by genre</h2>')
+    genre = st.pills(
+        "Genre",
+        list_genres(movies),
+        key="genre",
+        on_change=reset_genre_count,
+        label_visibility="collapsed",
+    )
+    if not genre:
+        return
+    count = st.session_state.setdefault("genre_count", RESULTS)
+    # Ask for one extra to know whether there are more to show
+    ids = top_in_genre(movies, genre, n=count + 1)
+    show_movies(movies, ids[:count], api_key)
+    if len(ids) > count:
+        st.button(f"Show more {genre} movies", on_click=show_more_in_genre)
 
 # --------------------------
 # Page
@@ -111,6 +140,7 @@ if picked:
     show_recommendations(movies, neighbours, picked, api_key)
 else:
     show_starters(movies, api_key)
+show_genres(movies, api_key)
 
 st.html(
     '<div class="credits">This product uses the TMDB API but is not endorsed or certified by TMDB. '

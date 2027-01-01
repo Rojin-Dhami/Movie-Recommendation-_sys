@@ -29,7 +29,7 @@ def build_recommendations(movielens_dir="ml-latest-small"):
 def load_movie_details():
     """Return what the app shows for each movie_id, most voted first.
 
-    Columns: title, label ('Batman (1989)'), year, rating, genres, overview.
+    Columns: title, label ('Batman (1989)'), year, rating, votes, genres, overview.
     Missing years and ratings with under 10 votes are empty.
     """
     movies = pd.read_csv(DATA_DIR / "tmdb_5000_movies.csv").dropna(subset=["overview"])
@@ -40,6 +40,7 @@ def load_movie_details():
         "label": movies["title"] + year.map(lambda value: f" ({value})" if value else ""),
         "year": year,
         "rating": movies["vote_average"].where(movies["vote_count"] >= 10),
+        "votes": movies["vote_count"],
         "genres": movies["genres"].map(lambda text: [genre["name"] for genre in json.loads(text)]),
         "overview": movies["overview"],
     })
