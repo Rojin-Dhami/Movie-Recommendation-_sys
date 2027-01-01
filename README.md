@@ -12,6 +12,8 @@ This project blends two models. The content model finds movies with similar genr
 
 ✅ Blends content-based and collaborative filtering, so every movie gets suggestions
 
+✅ Filter your recommendations by genre
+
 ✅ Browse the best movies in 18 genres
 
 ✅ Interactive Streamlit interface

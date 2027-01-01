@@ -23,7 +23,7 @@ The app does not compute anything heavy. It loads `data/recommendations.parquet`
 - `recommender/collaborative.py`: item-based collaborative filtering.
 - `recommender/hybrid.py`: blends both models and recommends from 1 to 5 picked movies.
 - `recommender/build.py`: saves the hybrid table for the app, and loads the movie details it shows.
-- `recommender/genres.py`: genre list and the best rated movies in each genre.
+- `recommender/genres.py`: genre list, the best rated movies in each genre, and the genre filter for recommendations.
 - `recommender/posters.py`: fetches posters from TMDB by movie ID.
 - `recommender/evaluate.py`: time-based split, Recall@10, NDCG@10 and coverage.
 - `recommender/paths.py`: `DATA_DIR`. Use it instead of hardcoded paths.
