@@ -10,7 +10,7 @@ A movie recommender being upgraded from content-based to hybrid.
 |---|---|---|
 | Content | Similar genres, cast, director, story and keywords | TMDB 5000 |
 | Collaborative | Liked by the same people | MovieLens ratings |
-| Hybrid (planned) | Blend both, trusting ratings more when a movie has many | Both |
+| Hybrid | Blend both, trusting ratings more when a movie has many likes | Both |
 
 The app currently uses only the content model.
 
@@ -20,6 +20,7 @@ The app currently uses only the content model.
 - `recommender/content.py`: loads the TMDB movies and builds content similarity.
 - `recommender/ratings.py`: joins MovieLens ratings to TMDB movies.
 - `recommender/collaborative.py`: item-based collaborative filtering.
+- `recommender/hybrid.py`: blends both models and recommends from 1 to 5 picked movies.
 - `recommender/evaluate.py`: time-based split, Recall@10, NDCG@10 and coverage.
 - `recommender/paths.py`: `DATA_DIR`. Use it instead of hardcoded paths.
 - `notebooks/`: explanations and experiments. Reusable code belongs in `recommender/`.
@@ -44,7 +45,7 @@ The last command needs `data/ml-latest-small/`, from https://grouplens.org/datas
 - **Join on IDs, never titles.** Some different movies share a title. TMDB `id` equals `movie_id`; MovieLens `movieId` is different and maps through `tmdbId` in `links.csv`.
 - **Keep rows and matrices aligned.** Row `i` of the movies table must be row `i` of every similarity matrix. Call `reset_index(drop=True)` after dropping or filtering rows.
 - **Do not tune on test data.** Choose settings on validation, then score once on test.
-- **Always compare with the popularity baseline.** Report both the "all likes" and "one movie" tests.
+- **Always compare with the popularity baseline.** Report results for 5 picks and for 1 pick.
 - **Plan for the 32M dataset.** Avoid loading all ratings at once or building a dense user x movie matrix.
 
 ## Working agreement

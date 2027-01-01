@@ -67,9 +67,9 @@ Computes cosine similarity between movie vectors
 
 Displays the top recommended movies similar to the selected one
 
-🤝 Collaborative Filtering (in progress)
+🤝 Hybrid Model (in progress)
 
-A second model recommends movies liked by the same people, using MovieLens ratings. It is not connected to the app yet.
+Collaborative filtering recommends movies liked by the same people, using MovieLens ratings. The hybrid blends it with the content model and accepts up to 5 picked movies. Neither is connected to the app yet.
 
 Download ml-latest-small.zip from the [MovieLens page](https://grouplens.org/datasets/movielens/latest/) and unzip it in the `data` folder
 
@@ -78,6 +78,8 @@ Run `python -m recommender.ratings` to see how many movies have ratings
 Open `notebooks/collaborative_filtering.ipynb` for a step-by-step explanation
 
 Open `notebooks/evaluation.ipynb` to see how the models compare on hidden ratings
+
+Open `notebooks/hybrid.ipynb` to see how the two models are blended
 
 Run `python -m unittest` to run the tests
 
