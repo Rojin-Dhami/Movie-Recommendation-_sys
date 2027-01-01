@@ -8,11 +8,13 @@ from sklearn.feature_extraction.text import CountVectorizer, TfidfVectorizer
 from sklearn.metrics.pairwise import cosine_similarity
 from sklearn.preprocessing import normalize
 
+from recommender.paths import DATA_DIR
+
 
 def load_movies():
     """Return movie_id, title and the two text tags for each movie."""
-    movies = pd.read_csv("tmdb_5000_movies.csv")
-    credits = pd.read_csv("tmdb_5000_credits.csv")
+    movies = pd.read_csv(DATA_DIR / "tmdb_5000_movies.csv")
+    credits = pd.read_csv(DATA_DIR / "tmdb_5000_credits.csv")
     movies = movies.merge(credits.drop(columns="title"), left_on="id", right_on="movie_id")
     movies = movies[['genres', 'movie_id', 'cast', 'overview', 'title', 'keywords', 'crew']]
     movies.dropna(inplace=True)

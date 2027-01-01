@@ -33,7 +33,7 @@ This project is a Content-Based Recommendation System that recommends movies bas
 ⚙️ Installation
 # Clone this repository
 git clone https://github.com/Rojin-Dhami/Movie-Recommendation-_sys.git
-cd Movie-Recommendation-System
+cd Movie-Recommendation-_sys
 
 # Install dependencies
 pip install -r requirements.txt
@@ -44,6 +44,16 @@ streamlit run app.py
 
 Then open your browser and go to:
 👉 [http://localhost:8501/](http://192.168.101.7:8501)
+
+📁 Project Structure
+
+```
+app.py          Streamlit app
+recommender/    Models, rating data and evaluation code
+notebooks/      Step-by-step experiments and explanations
+tests/          Automated tests
+data/           TMDB files (MovieLens goes here too, but is not in git)
+```
 
 🎯 How It Works
 
@@ -61,13 +71,13 @@ Displays the top recommended movies similar to the selected one
 
 A second model recommends movies liked by the same people, using MovieLens ratings. It is not connected to the app yet.
 
-Download ml-latest-small.zip from the [MovieLens page](https://grouplens.org/datasets/movielens/latest/) and unzip it in the project folder
+Download ml-latest-small.zip from the [MovieLens page](https://grouplens.org/datasets/movielens/latest/) and unzip it in the `data` folder
 
-Run `python ratings.py` to see how many movies have ratings
+Run `python -m recommender.ratings` to see how many movies have ratings
 
-Open `collaborative_filtering.ipynb` for a step-by-step explanation
+Open `notebooks/collaborative_filtering.ipynb` for a step-by-step explanation
 
-Open `evaluation.ipynb` to see how the models compare on hidden ratings
+Open `notebooks/evaluation.ipynb` to see how the models compare on hidden ratings
 
 Run `python -m unittest` to run the tests
 

@@ -1,7 +1,7 @@
 import streamlit as st
 import requests
 
-from content import content_similarity, load_movies
+from recommender.content import content_similarity, load_movies
 
 # --------------------------
 # 🎬 Streamlit Configuration

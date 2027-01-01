@@ -2,7 +2,7 @@ import unittest
 
 import pandas as pd
 
-from collaborative import find_neighbours
+from recommender.collaborative import find_neighbours
 
 
 def make_ratings(fans, rating=5.0):

@@ -1,17 +1,21 @@
 """Connect MovieLens ratings to the TMDB movies.
 
-Run `python ratings.py` for a coverage report, or pass another MovieLens
-folder: `python ratings.py ml-32m`.
+Run `python -m recommender.ratings` for a coverage report, or pass another
+MovieLens folder inside data: `python -m recommender.ratings ml-32m`.
 """
 import sys
-from pathlib import Path
 
 import pandas as pd
 
+from recommender.paths import DATA_DIR
+
 
 def load_ratings(movielens_dir, movie_ids):
-    """Return userId, movie_id (TMDB), rating and timestamp for the given movies."""
-    folder = Path(movielens_dir)
+    """Return userId, movie_id (TMDB), rating and timestamp for the given movies.
+
+    `movielens_dir` is a folder name inside data, or a full path.
+    """
+    folder = DATA_DIR / movielens_dir
 
     links = pd.read_csv(folder / "links.csv", usecols=["movieId", "tmdbId"]).dropna()
     links["tmdbId"] = links["tmdbId"].astype("int32")
@@ -47,5 +51,5 @@ def print_coverage(ratings, total_movies):
 
 if __name__ == "__main__":
     movielens_dir = sys.argv[1] if len(sys.argv) > 1 else "ml-latest-small"
-    movies = pd.read_csv("tmdb_5000_movies.csv", usecols=["id", "overview"]).dropna()
+    movies = pd.read_csv(DATA_DIR / "tmdb_5000_movies.csv", usecols=["id", "overview"]).dropna()
     print_coverage(load_ratings(movielens_dir, movies["id"]), len(movies))

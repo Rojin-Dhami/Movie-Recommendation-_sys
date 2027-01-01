@@ -3,7 +3,7 @@ import unittest
 import numpy as np
 import pandas as pd
 
-from evaluate import evaluate, split_by_time
+from recommender.evaluate import evaluate, split_by_time
 
 MOVIES = [10, 20, 30, 40]
 
