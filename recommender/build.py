@@ -1,7 +1,7 @@
 """Build the recommendations file that the app loads.
 
-Run `python -m recommender.build`, or pass another MovieLens folder inside data:
-`python -m recommender.build ml-32m`.
+Run `python -m recommender.build`, or use the small MovieLens dataset:
+`python -m recommender.build ml-latest-small`.
 """
 import json
 import sys
@@ -15,14 +15,17 @@ from recommender.paths import DATA_DIR
 from recommender.ratings import load_ratings
 
 RECOMMENDATIONS_FILE = DATA_DIR / "recommendations.parquet"
+# Shared fans needed to trust a pair of movies, chosen on validation data for each dataset
+MIN_COMMON = {"ml-latest-small": 5, "ml-32m": 50}
 
 
-def build_recommendations(movielens_dir="ml-latest-small"):
+def build_recommendations(movielens_dir="ml-32m"):
     """Return the hybrid neighbour table for every movie."""
     movies = load_movies()
     ratings = load_ratings(movielens_dir, movies["movie_id"])
     content = content_neighbours(content_similarity(movies), movies["movie_id"])
-    table = blend_neighbours(content, find_neighbours(ratings), count_likes(ratings))
+    collaborative = find_neighbours(ratings, min_common=MIN_COMMON[movielens_dir])
+    table = blend_neighbours(content, collaborative, count_likes(ratings))
     return table.astype({"movie_id": "int32", "neighbour_id": "int32", "score": "float32"})
 
 
