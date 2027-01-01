@@ -4,7 +4,7 @@ Guide for AI coding agents working in this repository.
 
 ## Project
 
-A hybrid movie recommender. Users pick 1 to 5 movies and get 5 recommendations.
+A hybrid movie recommender. Users pick 1 to 5 movies and get 10 recommendations.
 
 | Model | Idea | Data |
 |---|---|---|
@@ -16,12 +16,14 @@ The app does not compute anything heavy. It loads `data/recommendations.parquet`
 
 ## Structure
 
-- `app.py`: Streamlit page. Keep model code out of it.
+- `app.py`: Streamlit page. Keep model code out of it, and `escape()` any movie text put into HTML.
+- `assets/style.css`: page styling. Base colours are in `.streamlit/config.toml`.
 - `recommender/content.py`: loads the TMDB movies and builds content similarity.
 - `recommender/ratings.py`: joins MovieLens ratings to TMDB movies.
 - `recommender/collaborative.py`: item-based collaborative filtering.
 - `recommender/hybrid.py`: blends both models and recommends from 1 to 5 picked movies.
-- `recommender/build.py`: saves the hybrid table for the app, and builds the movie labels.
+- `recommender/build.py`: saves the hybrid table for the app, and loads the movie details it shows.
+- `recommender/posters.py`: fetches posters from TMDB by movie ID.
 - `recommender/evaluate.py`: time-based split, Recall@10, NDCG@10 and coverage.
 - `recommender/paths.py`: `DATA_DIR`. Use it instead of hardcoded paths.
 - `notebooks/`: explanations and experiments. Reusable code belongs in `recommender/`.
@@ -42,7 +44,7 @@ python -m recommender.ratings
 
 `build` and `ratings` need `data/ml-latest-small/`, from https://grouplens.org/datasets/movielens/latest/.
 
-Posters need `TMDB_API_KEY` in `.streamlit/secrets.toml`. The app must keep working without it.
+Posters need `TMDB_API_KEY` in `.streamlit/secrets.toml`. The app must keep working without it. Git ignores everything in `.streamlit/` except `config.toml`.
 
 ## Rules that are easy to break
 

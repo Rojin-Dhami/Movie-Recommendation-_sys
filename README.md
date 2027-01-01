@@ -8,7 +8,7 @@ This project blends two models. The content model finds movies with similar genr
 
 🚀 Features
 
-✅ Pick up to 5 movies and get 5 recommendations instantly
+✅ Pick up to 5 movies and get 10 recommendations instantly
 
 ✅ Blends content-based and collaborative filtering, so every movie gets suggestions
 
@@ -61,6 +61,7 @@ TMDB_API_KEY = "your key"
 
 ```
 app.py          Streamlit app
+assets/         Page styling
 recommender/    Models, rating data and evaluation code
 notebooks/      Step-by-step experiments and explanations
 tests/          Automated tests
